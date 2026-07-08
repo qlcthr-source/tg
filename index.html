@@ -13,10 +13,9 @@
 </head>
 <body class="bg-gray-100 min-h-screen text-gray-800 font-sans pb-24">
 
-    <!-- 헤더 -->
     <header class="bg-blue-600 text-white p-5 shadow-md sticky top-0 z-50 flex justify-between items-center">
         <h1 class="text-2xl font-bold flex items-center gap-2">
-            🏸 투게더 플레이 <span id="app-version-tag" class="text-xs bg-blue-800 px-2 py-1 rounded">v2.02 (안심 초기화 적용)</span>
+            🏸 투게더 플레이 <span id="app-version-tag" class="text-xs bg-blue-800 px-2 py-1 rounded">v2.02 (수정/취소 가능 적용)</span>
         </h1>
         <div class="text-right">
             <span class="text-sm opacity-90">현재 참석:</span>
@@ -24,9 +23,7 @@
         </div>
     </header>
 
-    <!-- [운영자 전용] 탭 1: 출석체크 & 게스트 추가 -->
     <div id="tab-attendance" class="tab-content active max-w-7xl mx-auto p-4">
-        <!-- 게스트 등록 섹션 -->
         <div class="bg-gradient-to-r from-blue-50 to-indigo-50 p-5 rounded-xl border border-blue-200 shadow-sm mb-6">
             <h3 class="text-md font-bold text-blue-800 mb-2">👤 오늘 온 게스트 즉석 등록</h3>
             <div class="flex flex-col sm:flex-row gap-3 items-center">
@@ -62,7 +59,6 @@
         <div id="member-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5"></div>
     </div>
 
-    <!-- [공통] 탭 2: 경기대진 & 스코어보드 -->
     <div id="tab-match" class="tab-content max-w-4xl mx-auto p-4">
         <div id="admin-match-header" class="bg-white p-5 rounded-xl shadow-sm mb-6 flex justify-between items-center">
             <div>
@@ -74,20 +70,17 @@
             </button>
         </div>
 
-        <!-- 코트 배치 영역 -->
         <div id="courts-container" class="space-y-6">
             <div class="bg-white p-8 rounded-2xl shadow text-center text-gray-400 py-12">
                 아직 생성된 대진이 없습니다.
             </div>
         </div>
 
-        <!-- 대기자 영역 -->
         <div id="waiting-container" class="mt-6 bg-gray-200 p-4 rounded-xl hidden">
             <h3 class="text-sm font-bold text-gray-600 mb-2">💤 이번 경기 대기자</h3>
             <div id="waiting-list" class="flex flex-wrap gap-2"></div>
         </div>
 
-        <!-- 카카오톡 공유 -->
         <div id="share-section" class="mt-8 bg-yellow-50 border border-yellow-200 p-5 rounded-xl shadow-sm">
             <h3 class="text-md font-bold text-yellow-800 mb-2">📢 회원들에게 카톡 공유하기</h3>
             <p class="text-xs text-yellow-600 mb-4">현재까지 누적된 경기 결과 및 순위를 동호회 단톡방에 빠르게 전송해 보세요.</p>
@@ -101,7 +94,6 @@
             </div>
         </div>
 
-        <!-- 스코어보드 -->
         <div class="mt-6 bg-white p-5 rounded-xl shadow-sm border-2 border-indigo-100">
             <h3 class="text-md font-bold text-indigo-900 mb-3 flex items-center gap-2">
                 📊 오늘 경기 현황 스코어보드
@@ -111,10 +103,8 @@
         </div>
     </div>
 
-    <!-- 숨겨진 파일 인풋 -->
     <input type="file" id="global-photo-upload" accept="image/*" class="hidden" onchange="handleGlobalPhotoUpload(this)">
 
-    <!-- 하단 네비게이션 -->
     <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg flex justify-around p-3 text-sm font-medium z-50">
         <button id="nav-attendance" onclick="switchTab('attendance')" class="flex-1 text-blue-600 flex flex-col items-center gap-1 font-bold">
             <span class="text-xl">🟢</span>출석체크
@@ -338,11 +328,10 @@
             });
         }
 
-        // ★ 핵심 변경: 사진(Photos)과 게스트명단(Guests)은 건드리지 않고, 전적과 오늘의 출석만 골라 비우는 안심 초기화 로직
         function resetAttendance() {
             if (confirm("📢 안심 초기화 안내\n오늘 경기한 전적(승패)과 회원들의 출석체크 상태만 초기화합니다.\n(※ 등록해둔 프로필 사진과 게스트 목록은 지워지지 않고 유지됩니다.)\n\n정말로 초기화하고 새로 시작할까요?")) {
-                localStorage.removeItem('together_present'); // 출석 상태 비우기
-                localStorage.removeItem('together_stats');   // 오늘 전적 데이터 비우기
+                localStorage.removeItem('together_present'); 
+                localStorage.removeItem('together_stats');   
                 
                 alert("오늘의 전적 및 출석 데이터가 깨끗하게 비워졌습니다. (사진과 게스트 유지 👍)");
                 window.location.reload(); 
@@ -412,11 +401,13 @@
                             <span class="text-[11px] text-red-600 font-extrabold block border-t border-red-200/60 mt-1.5 pt-1">B 팀 (RED)</span>
                         </div>
                     </div>
-                    ${isMemberMode ? `<div class="text-xs text-gray-400 bg-gray-50 py-1.5 rounded-xl">경기 중... 🏃‍♂️</div>` : `
-                    <div class="grid grid-cols-2 gap-3 mt-4">
-                        <button onclick="recordResult('${p1}', '${p2}', '${p3}', '${p4}', 'A', this)" class="bg-blue-600 text-white font-bold py-2 rounded-xl text-sm shadow-md active:scale-95 transition-all">🏆 A팀 승리</button>
-                        <button onclick="recordResult('${p1}', '${p2}', '${p3}', '${p4}', 'B', this)" class="bg-red-500 text-white font-bold py-2 rounded-xl text-sm shadow-md active:scale-95 transition-all">🏆 B팀 승리</button>
-                    </div>`}
+                    <div id="court-action-${i}">
+                        ${isMemberMode ? `<div class="text-xs text-gray-400 bg-gray-50 py-1.5 rounded-xl">경기 중... 🏃‍♂️</div>` : `
+                        <div class="grid grid-cols-2 gap-3 mt-4">
+                            <button onclick="recordResult('${p1}', '${p2}', '${p3}', '${p4}', 'A', ${i})" class="bg-blue-600 text-white font-bold py-2 rounded-xl text-sm shadow-md active:scale-95 transition-all">🏆 A팀 승리</button>
+                            <button onclick="recordResult('${p1}', '${p2}', '${p3}', '${p4}', 'B', ${i})" class="bg-red-500 text-white font-bold py-2 rounded-xl text-sm shadow-md active:scale-95 transition-all">🏆 B팀 승리</button>
+                        </div>`}
+                    </div>
                 `;
                 courtsContainer.appendChild(courtCard);
             }
@@ -447,10 +438,9 @@
             }
         }
 
-        function recordResult(p1, p2, p3, p4, winnerTeam, btnElement) {
-            const parent = btnElement.parentElement;
-            parent.innerHTML = `<div class="col-span-full text-center text-green-600 font-bold bg-green-50 py-2 rounded-xl text-sm shadow-inner">기록 완료 ✅</div>`;
-
+        function recordResult(p1, p2, p3, p4, winnerTeam, courtIndex) {
+            const actionArea = document.getElementById(`court-action-${courtIndex}`);
+            
             if(winnerTeam === 'A') {
                 stats[p1].win += 1; stats[p2].win += 1; stats[p3].lose += 1; stats[p4].lose += 1;
             } else {
@@ -460,6 +450,43 @@
 
             localStorage.setItem('together_stats', JSON.stringify(stats));
             renderScoreboard();
+
+            actionArea.innerHTML = `
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-2 bg-green-50 border border-green-200 p-2 rounded-xl mt-4">
+                    <div class="text-green-700 font-bold text-sm pl-2">기록 완료 ✅ (${winnerTeam}팀 승리)</div>
+                    <button onclick="cancelResult('${p1}', '${p2}', '${p3}', '${p4}', '${winnerTeam}', ${courtIndex})" class="w-full sm:w-auto bg-gray-500 hover:bg-gray-600 text-white font-bold py-1.5 px-4 rounded-lg text-xs transition-all active:scale-95">
+                        ↩️ 기록 취소
+                    </button>
+                </div>
+            `;
+        }
+
+        function cancelResult(p1, p2, p3, p4, winnerTeam, courtIndex) {
+            if (!confirm("⚠️ 정말로 이 코트의 경기 결과를 취소하시겠습니까?\n취소 시 누적된 승패 전적이 다시 차감됩니다.")) return;
+
+            if(winnerTeam === 'A') {
+                stats[p1].win -= 1; stats[p2].win -= 1; stats[p3].lose -= 1; stats[p4].lose -= 1;
+            } else {
+                stats[p3].win -= 1; stats[p4].win -= 1; stats[p1].lose -= 1; stats[p2].lose -= 1;
+            }
+            [p1, p2, p3, p4].forEach(name => {
+                stats[name].matchCount -= 1;
+                if(stats[name].win < 0) stats[name].win = 0;
+                if(stats[name].lose < 0) stats[name].lose = 0;
+                if(stats[name].matchCount < 0) stats[name].matchCount = 0;
+            });
+
+            localStorage.setItem('together_stats', JSON.stringify(stats));
+            renderScoreboard();
+
+            const actionArea = document.getElementById(`court-action-${courtIndex}`);
+            actionArea.innerHTML = `
+                <div class="grid grid-cols-2 gap-3 mt-4">
+                    <button onclick="recordResult('${p1}', '${p2}', '${p3}', '${p4}', 'A', ${courtIndex})" class="bg-blue-600 text-white font-bold py-2 rounded-xl text-sm shadow-md active:scale-95 transition-all">🏆 A팀 승리</button>
+                    <button onclick="recordResult('${p1}', '${p2}', '${p3}', '${p4}', 'B', ${courtIndex})" class="bg-red-500 text-white font-bold py-2 rounded-xl text-sm shadow-md active:scale-95 transition-all">🏆 B팀 승리</button>
+                </div>
+            `;
+            alert("경기 결과가 정상적으로 취소되었습니다. 다시 입력해 주세요.");
         }
     </script>
 </body>
