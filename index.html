@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🏸 투게더 플레이 (태블릿 프리미엄 v2.02)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen text-gray-800 font-sans pb-24">
+
+    <!-- 헤더 -->
+    <header class="bg-blue-600 text-white p-5 shadow-md sticky top-0 z-50 flex justify-between items-center">
+        <h1 class="text-2xl font-bold flex items-center gap-2">
+            🏸 투게더 플레이 <span id="app-version-tag" class="text-xs bg-blue-800 px-2 py-1 rounded">v2.02 (안심 초기화 적용)</span>
+        </h1>
+        <div class="text-right">
+            <span class="text-sm opacity-90">현재 참석:</span>
+            <span id="present-count" class="text-2xl font-black text-yellow-300 ml-1">0</span>명
+        </div>
+    </header>
+
+    <!-- [운영자 전용] 탭 1: 출석체크 & 게스트 추가 -->
+    <div id="tab-attendance" class="tab-content active max-w-7xl mx-auto p-4">
+        <!-- 게스트 등록 섹션 -->
+        <div class="bg-gradient-to-r from-blue-50 to-indigo-50 p-5 rounded-xl border border-blue-200 shadow-sm mb-6">
+            <h3 class="text-md font-bold text-blue-800 mb-2">👤 오늘 온 게스트 즉석 등록</h3>
+            <div class="flex flex-col sm:flex-row gap-3 items-center">
+                <input type="text" id="guest-name-input" placeholder="게스트 이름 입력 (예: 홍길동)" class="w-full sm:flex-1 p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg">
+                <div class="w-full sm:w-auto flex gap-2">
+                    <label class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold px-4 py-3 rounded-xl text-center cursor-pointer text-sm whitespace-nowrap active:scale-95 transition-all">
+                        🖼️ 사진 선택
+                        <input type="file" id="guest-photo-input" accept="image/*" class="hidden" onchange="previewGuestPhoto(this)">
+                    </label>
+                    <button onclick="addGuestMember()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl text-lg active:scale-95 transition-all whitespace-nowrap">
+                        + 게스트 추가
+                    </button>
+                </div>
+            </div>
+            <div id="photo-preview-container" class="mt-2 hidden text-xs text-blue-600 flex items-center gap-2">
+                <span class="inline-block w-8 h-10 rounded bg-blue-200" id="photo-preview-circle"></span>
+                <span>사진이 선택되었습니다.</span>
+            </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div>
+                <h2 class="text-lg font-bold text-gray-700">👥 오늘 참석할 회원을 선택해 주세요</h2>
+                <p class="text-xs text-gray-500 mt-1">사원증 카드를 누르면 출석 상태가 전환되며, 우측 하단 [📷] 버튼으로 사진을 변경할 수 있습니다.</p>
+            </div>
+            <div class="flex gap-2 w-full sm:w-auto">
+                <button onclick="resetAttendance()" class="bg-red-100 hover:bg-red-200 text-red-700 font-bold py-3 px-4 rounded-xl text-md active:scale-95 transition-all">데이터 초기화</button>
+                <button onclick="switchTab('match')" class="flex-1 sm:flex-initial bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-xl shadow text-lg active:scale-95 transition-all">
+                    🎲 대진 화면으로 가기 ➡️
+                </button>
+            </div>
+        </div>
+        <div id="member-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5"></div>
+    </div>
+
+    <!-- [공통] 탭 2: 경기대진 & 스코어보드 -->
+    <div id="tab-match" class="tab-content max-w-4xl mx-auto p-4">
+        <div id="admin-match-header" class="bg-white p-5 rounded-xl shadow-sm mb-6 flex justify-between items-center">
+            <div>
+                <h2 class="text-lg font-bold text-gray-700">🎲 AI 스마트 대진표 매니저</h2>
+                <p class="text-xs text-gray-500 mt-1">동일 팀/상대 반복을 최소화하여 대진을 구성합니다.</p>
+            </div>
+            <button onclick="generateAIMatches()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl shadow-md text-lg active:scale-95 transition-all">
+                🤖 AI 대진 생성
+            </button>
+        </div>
+
+        <!-- 코트 배치 영역 -->
+        <div id="courts-container" class="space-y-6">
+            <div class="bg-white p-8 rounded-2xl shadow text-center text-gray-400 py-12">
+                아직 생성된 대진이 없습니다.
+            </div>
+        </div>
+
+        <!-- 대기자 영역 -->
+        <div id="waiting-container" class="mt-6 bg-gray-200 p-4 rounded-xl hidden">
+            <h3 class="text-sm font-bold text-gray-600 mb-2">💤 이번 경기 대기자</h3>
+            <div id="waiting-list" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- 카카오톡 공유 -->
+        <div id="share-section" class="mt-8 bg-yellow-50 border border-yellow-200 p-5 rounded-xl shadow-sm">
+            <h3 class="text-md font-bold text-yellow-800 mb-2">📢 회원들에게 카톡 공유하기</h3>
+            <p class="text-xs text-yellow-600 mb-4">현재까지 누적된 경기 결과 및 순위를 동호회 단톡방에 빠르게 전송해 보세요.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="copyMemberViewLink()" class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-4 rounded-xl text-md shadow active:scale-95 transition-all flex items-center justify-center gap-2">
+                    🔗 실시간 라이브 화면 링크 복사
+                </button>
+                <button onclick="copyTextScoreboard()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-4 rounded-xl text-md shadow active:scale-95 transition-all flex items-center justify-center gap-2">
+                    📝 순위표 텍스트(문자) 복사
+                </button>
+            </div>
+        </div>
+
+        <!-- 스코어보드 -->
+        <div class="mt-6 bg-white p-5 rounded-xl shadow-sm border-2 border-indigo-100">
+            <h3 class="text-md font-bold text-indigo-900 mb-3 flex items-center gap-2">
+                📊 오늘 경기 현황 스코어보드
+                <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-normal">실시간 업데이트</span>
+            </h3>
+            <div id="scoreboard" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-sm"></div>
+        </div>
+    </div>
+
+    <!-- 숨겨진 파일 인풋 -->
+    <input type="file" id="global-photo-upload" accept="image/*" class="hidden" onchange="handleGlobalPhotoUpload(this)">
+
+    <!-- 하단 네비게이션 -->
+    <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg flex justify-around p-3 text-sm font-medium z-50">
+        <button id="nav-attendance" onclick="switchTab('attendance')" class="flex-1 text-blue-600 flex flex-col items-center gap-1 font-bold">
+            <span class="text-xl">🟢</span>출석체크
+        </button>
+        <button id="nav-match" onclick="switchTab('match')" class="flex-1 text-gray-400 flex flex-col items-center gap-1">
+            <span class="text-xl">🎲</span>경기대진/결과
+        </button>
+    </nav>
+
+    <script>
+        const baseMembers = [
+            "김경수", "김동률", "김동훈", "김보승", "김영래", "김지렬", "김기섭", "김기태", 
+            "방일영", "배부현", "백광원", "박성준", "박종석", "신성균", "심윤섭", "심제용", 
+            "양찬모", "엄주표", "원왕식", "이진기", "임용일", "장수희", "전두만", "조민국", 
+            "최경순", "최진규", "최종선", "한수길", "함원재", "황웅건", "마성률"
+        ];
+
+        let guestMembers = JSON.parse(localStorage.getItem('together_guests')) || [];
+        let presentMembers = new Set(JSON.parse(localStorage.getItem('together_present')) || []);
+        let stats = JSON.parse(localStorage.getItem('together_stats')) || {};
+        let profilePhotos = JSON.parse(localStorage.getItem('together_photos')) || {};
+
+        let currentPhotoTarget = null;
+        let tempGuestPhotoBase64 = null;
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const isMemberMode = urlParams.get('view') === 'member';
+
+        function initStats(name) {
+            if(!stats[name]) stats[name] = { matchCount: 0, win: 0, lose: 0, waitingStreak: 0 };
+        }
+        baseMembers.forEach(initStats);
+        guestMembers.forEach(initStats);
+
+        window.onload = function() {
+            if(isMemberMode) {
+                document.getElementById('app-version-tag').innerText = "회원 전용 뷰어";
+                document.getElementById('app-version-tag').className = "text-xs bg-green-700 text-white px-2 py-1 rounded";
+                document.getElementById('admin-match-header').style.display = 'none';
+                document.getElementById('nav-attendance').style.display = 'none';
+                document.getElementById('share-section').style.display = 'none';
+                switchTab('match');
+            } else {
+                renderMembers();
+            }
+        };
+
+        function copyMemberViewLink() {
+            const baseUrl = window.location.origin + window.location.pathname;
+            const memberViewUrl = `${baseUrl}?view=member`;
+            navigator.clipboard.writeText(memberViewUrl).then(() => {
+                alert("회원 전용 '실시간 결과보기 링크'가 복사되었습니다!\n카카오톡 단톡방에 [붙여넣기] 하시면 됩니다.");
+            }).catch(err => {
+                window.prompt("아래 주소를 복사해서 카톡방에 공유하세요:", memberViewUrl);
+            });
+        }
+
+        function copyTextScoreboard() {
+            const activePlayers = [...presentMembers].sort((a,b) => (stats[b].lose - stats[a].lose) || (stats[b].matchCount - stats[a].matchCount));
+            if(activePlayers.length === 0) return alert("출석 처리된 회원이 없습니다.");
+
+            let today = new Date();
+            let textResult = `[🏸 투게더 플레이 - 오늘 경기 결과 현황]\n📅 일시: ${today.getFullYear()}-${today.getMonth()+1}-${today.getDate()}\n━━━━━━━━━━━━━━━━━━━━\n`;
+            activePlayers.forEach((name, index) => {
+                const userStat = stats[name] || {lose:0, win:0, matchCount:0};
+                textResult += `${index + 1}위. ${name.replace('(게스트) ', '[게스트] ')} : ${userStat.win}승 ${userStat.lose}패\n`;
+            });
+            textResult += `━━━━━━━━━━━━━━━━━━━━\n🔥 링크를 누르면 실시간 대진표를 볼 수 있습니다.`;
+
+            navigator.clipboard.writeText(textResult).then(() => {
+                alert("순위표 문자가 복사되었습니다! 카톡방에 [붙여넣기] 하세요. 👍");
+            });
+        }
+
+        function previewGuestPhoto(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    tempGuestPhotoBase64 = e.target.result;
+                    document.getElementById('photo-preview-container').classList.remove('hidden');
+                    document.getElementById('photo-preview-circle').style.backgroundImage = `url('${tempGuestPhotoBase64}')`;
+                    document.getElementById('photo-preview-circle').style.backgroundSize = 'cover';
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function addGuestMember() {
+            const input = document.getElementById('guest-name-input');
+            const name = input.value.trim();
+            if(!name) return alert('이름을 입력해 주세요.');
+            
+            const guestName = `(게스트) ${name}`;
+            if(baseMembers.includes(guestName) || guestMembers.includes(guestName)) return alert('이미 존재하는 이름입니다.');
+
+            guestMembers.push(guestName);
+            localStorage.setItem('together_guests', JSON.stringify(guestMembers));
+            initStats(guestName);
+            presentMembers.add(guestName);
+            
+            if(tempGuestPhotoBase64) {
+                profilePhotos[guestName] = tempGuestPhotoBase64;
+                localStorage.setItem('together_photos', JSON.stringify(profilePhotos));
+            }
+
+            input.value = '';
+            tempGuestPhotoBase64 = null;
+            document.getElementById('guest-photo-input').value = '';
+            document.getElementById('photo-preview-container').classList.add('hidden');
+            renderMembers();
+            alert(`${name} 님이 게스트로 추가되었습니다.`);
+        }
+
+        function triggerPhotoUpload(name, event) {
+            event.stopPropagation();
+            currentPhotoTarget = name;
+            document.getElementById('global-photo-upload').click();
+        }
+
+        function handleGlobalPhotoUpload(input) {
+            if (input.files && input.files[0] && currentPhotoTarget) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    profilePhotos[currentPhotoTarget] = e.target.result;
+                    localStorage.setItem('together_photos', JSON.stringify(profilePhotos));
+                    renderMembers();
+                    if(document.getElementById('tab-match').classList.contains('active')) renderScoreboard();
+                    alert(`${currentPhotoTarget.replace('(게스트) ', '')} 회원의 사진이 업데이트되었습니다.`);
+                    currentPhotoTarget = null;
+                    input.value = '';
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function switchTab(tabName) {
+            if(isMemberMode && tabName === 'attendance') return;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById('nav-attendance').className = "flex-1 text-gray-400 flex flex-col items-center gap-1";
+            document.getElementById('nav-match').className = "flex-1 text-gray-400 flex flex-col items-center gap-1";
+
+            if(tabName === 'attendance') {
+                document.getElementById('tab-attendance').classList.add('active');
+                document.getElementById('nav-attendance').className = "flex-1 text-blue-600 flex flex-col items-center gap-1 font-bold";
+            } else if(tabName === 'match') {
+                document.getElementById('tab-match').classList.add('active');
+                document.getElementById('nav-match').className = "flex-1 text-blue-600 flex flex-col items-center gap-1 font-bold";
+                renderScoreboard();
+            }
+        }
+
+        function renderMembers() {
+            const memberGrid = document.getElementById('member-grid');
+            memberGrid.innerHTML = '';
+            const allList = [...baseMembers].sort().concat(guestMembers);
+            
+            allList.forEach(name => {
+                const isPresent = presentMembers.has(name);
+                const isGuest = name.startsWith('(게스트)');
+                const photo = profilePhotos[name];
+                const card = document.createElement('div');
+                
+                card.className = `relative overflow-hidden rounded-2xl border-2 shadow-md flex flex-col cursor-pointer transition-all duration-150 select-none ${isPresent ? 'bg-blue-50 border-blue-500 shadow-blue-100 scale-[0.98]' : 'bg-white border-gray-200'}`;
+                card.onclick = () => {
+                    if (presentMembers.has(name)) presentMembers.delete(name);
+                    else presentMembers.add(name);
+                    renderMembers();
+                };
+                
+                const photoBlock = photo 
+                    ? `<div class="w-full h-40 bg-cover bg-center border-b border-gray-200" style="background-image: url('${photo}')"></div>`
+                    : `<div class="w-full h-40 ${isPresent ? 'bg-blue-100 text-blue-400' : 'bg-gray-100 text-gray-400'} flex items-center justify-center text-5xl border-b border-gray-200 font-light">${isGuest ? '🔥' : '👤'}</div>`;
+
+                card.innerHTML = `
+                    ${photoBlock}
+                    <div class="p-3 bg-white flex-1 flex flex-col items-center justify-center">
+                        <div class="text-base font-bold text-gray-800 truncate max-w-full">${name.replace('(게스트) ', '')}</div>
+                        <div class="text-[11px] mt-0.5 font-medium ${isGuest ? 'text-orange-500' : (isPresent ? 'text-blue-600' : 'text-gray-400')}">
+                            ${isGuest ? '게스트 회원' : (isPresent ? '🟢 오늘 출석' : '💤 대기 상태')}
+                        </div>
+                    </div>
+                    <button onclick="triggerPhotoUpload('${name}', event)" class="absolute top-2 left-2 bg-black/50 hover:bg-black/70 text-white rounded-full w-8 h-8 text-xs flex items-center justify-center shadow-md backdrop-blur-sm transition-all">📷</button>
+                    ${isPresent ? '<div class="absolute top-2 right-2 bg-blue-500 text-white font-bold px-2 py-0.5 rounded-full text-[10px] shadow">출석</div>' : ''}
+                `;
+                memberGrid.appendChild(card);
+            });
+            document.getElementById('present-count').innerText = presentMembers.size;
+            localStorage.setItem('together_present', JSON.stringify([...presentMembers]));
+        }
+
+        function renderScoreboard() {
+            const scoreboard = document.getElementById('scoreboard');
+            scoreboard.innerHTML = '';
+            const activePlayers = [...presentMembers].sort((a,b) => (stats[b].lose - stats[a].lose) || (stats[b].matchCount - stats[a].matchCount));
+            
+            if(activePlayers.length === 0) {
+                scoreboard.innerHTML = `<div class="col-span-full text-center text-gray-400 py-4">출석한 회원이 없습니다.</div>`;
+                return;
+            }
+
+            activePlayers.forEach(name => {
+                const userStat = stats[name] || {lose:0, win:0, matchCount:0};
+                const photo = profilePhotos[name];
+                const div = document.createElement('div');
+                div.className = `p-2 rounded-lg border flex justify-between items-center gap-2 ${name.startsWith('(게스트)') ? 'bg-orange-50 border-orange-200' : 'bg-gray-50 border-gray-200'}`;
+                
+                const miniAvatar = photo 
+                    ? `<div class="w-6 h-6 rounded-full bg-cover bg-center shrink-0" style="background-image: url('${photo}')"></div>`
+                    : `<span class="text-xs shrink-0">${name.startsWith('(게스트)') ? '🔥' : '👤'}</span>`;
+
+                div.innerHTML = `
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        ${miniAvatar}
+                        <span class="font-medium text-gray-700 truncate text-xs sm:text-sm">${name.replace('(게스트) ', '')}</span>
+                    </div>
+                    <span class="text-xs text-gray-500 shrink-0">
+                        <b class="text-red-500">${userStat.lose}패</b> (${userStat.win}승)
+                    </span>
+                `;
+                scoreboard.appendChild(div);
+            });
+        }
+
+        // ★ 핵심 변경: 사진(Photos)과 게스트명단(Guests)은 건드리지 않고, 전적과 오늘의 출석만 골라 비우는 안심 초기화 로직
+        function resetAttendance() {
+            if (confirm("📢 안심 초기화 안내\n오늘 경기한 전적(승패)과 회원들의 출석체크 상태만 초기화합니다.\n(※ 등록해둔 프로필 사진과 게스트 목록은 지워지지 않고 유지됩니다.)\n\n정말로 초기화하고 새로 시작할까요?")) {
+                localStorage.removeItem('together_present'); // 출석 상태 비우기
+                localStorage.removeItem('together_stats');   // 오늘 전적 데이터 비우기
+                
+                alert("오늘의 전적 및 출석 데이터가 깨끗하게 비워졌습니다. (사진과 게스트 유지 👍)");
+                window.location.reload(); 
+            }
+        }
+
+        function generateAIMatches() {
+            const players = [...presentMembers];
+            if (players.length < 4) {
+                document.getElementById('courts-container').innerHTML = `
+                    <div class="bg-yellow-50 border border-yellow-200 p-6 rounded-xl text-center text-yellow-700">⚠️ 최소 4명 이상 출석해야 합니다.</div>
+                `;
+                return;
+            }
+
+            players.sort((a, b) => {
+                let scoreA = ((stats[a]?.waitingStreak || 0) * 100) - ((stats[a]?.matchCount || 0) * 10) + (Math.random() * 5);
+                let scoreB = ((stats[b]?.waitingStreak || 0) * 100) - ((stats[b]?.matchCount || 0) * 10) + (Math.random() * 5);
+                return scoreB - scoreA;
+            });
+
+            const totalCourts = Math.floor(players.length / 4);
+            const selectedPlayers = players.slice(0, totalCourts * 4);
+            const waitingPlayers = players.slice(totalCourts * 4);
+
+            for (let i = selectedPlayers.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [selectedPlayers[i], selectedPlayers[j]] = [selectedPlayers[j], selectedPlayers[i]];
+            }
+
+            const courtsContainer = document.getElementById('courts-container');
+            courtsContainer.innerHTML = '';
+
+            for (let i = 0; i < totalCourts; i++) {
+                const p1 = selectedPlayers[i * 4]; const p2 = selectedPlayers[i * 4 + 1];
+                const p3 = selectedPlayers[i * 4 + 2]; const p4 = selectedPlayers[i * 4 + 3];
+
+                const getPlayerBlock = (name) => {
+                    const photo = profilePhotos[name];
+                    const avatar = photo 
+                        ? `<div class="w-14 h-14 rounded-xl bg-cover bg-center mx-auto border border-gray-200" style="background-image: url('${photo}')"></div>`
+                        : `<div class="w-14 h-14 rounded-xl bg-gray-200 text-gray-400 flex items-center justify-center mx-auto text-xl font-bold">👤</div>`;
+                    return `<div class="py-1 w-1/2 text-center">
+                                ${avatar}
+                                <div class="font-bold text-gray-700 truncate text-xs mt-1">${name.replace('(게스트) ','')}</div>
+                            </div>`;
+                };
+
+                const courtCard = document.createElement('div');
+                courtCard.className = "bg-white p-5 rounded-2xl shadow-md border border-gray-100 text-center";
+                courtCard.innerHTML = `
+                    <div class="text-sm font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full inline-block mb-3">🎾 제 ${i + 1} 코트</div>
+                    <div class="flex items-center justify-center gap-3 my-2">
+                        <div class="bg-blue-50/50 p-3 rounded-xl flex-1 border border-blue-100 shadow-sm">
+                            <div class="flex justify-center gap-2">
+                                ${getPlayerBlock(p1)}
+                                ${getPlayerBlock(p2)}
+                            </div>
+                            <span class="text-[11px] text-blue-600 font-extrabold block border-t border-blue-200/60 mt-1.5 pt-1">A 팀 (BLUE)</span>
+                        </div>
+                        <div class="text-xl font-black text-gray-300 italic px-1 shrink-0">VS</div>
+                        <div class="bg-red-50/50 p-3 rounded-xl flex-1 border border-red-100 shadow-sm">
+                            <div class="flex justify-center gap-2">
+                                ${getPlayerBlock(p3)}
+                                ${getPlayerBlock(p4)}
+                            </div>
+                            <span class="text-[11px] text-red-600 font-extrabold block border-t border-red-200/60 mt-1.5 pt-1">B 팀 (RED)</span>
+                        </div>
+                    </div>
+                    ${isMemberMode ? `<div class="text-xs text-gray-400 bg-gray-50 py-1.5 rounded-xl">경기 중... 🏃‍♂️</div>` : `
+                    <div class="grid grid-cols-2 gap-3 mt-4">
+                        <button onclick="recordResult('${p1}', '${p2}', '${p3}', '${p4}', 'A', this)" class="bg-blue-600 text-white font-bold py-2 rounded-xl text-sm shadow-md active:scale-95 transition-all">🏆 A팀 승리</button>
+                        <button onclick="recordResult('${p1}', '${p2}', '${p3}', '${p4}', 'B', this)" class="bg-red-500 text-white font-bold py-2 rounded-xl text-sm shadow-md active:scale-95 transition-all">🏆 B팀 승리</button>
+                    </div>`}
+                `;
+                courtsContainer.appendChild(courtCard);
+            }
+
+            baseMembers.concat(guestMembers).forEach(name => {
+                if(stats[name]) {
+                    if(selectedPlayers.includes(name)) stats[name].waitingStreak = 0;
+                    else if(waitingPlayers.includes(name)) stats[name].waitingStreak += 1;
+                }
+            });
+            localStorage.setItem('together_stats', JSON.stringify(stats));
+
+            const waitingContainer = document.getElementById('waiting-container');
+            if (waitingPlayers.length > 0) {
+                waitingContainer.classList.remove('hidden');
+                const waitingList = document.getElementById('waiting-list');
+                waitingList.innerHTML = '';
+                waitingPlayers.forEach(name => {
+                    const photo = profilePhotos[name];
+                    const miniImg = photo ? `<span class="inline-block w-4 h-4 rounded bg-cover bg-center" style="background-image:url('${photo}')"></span>` : `<span>👤</span>`;
+                    const span = document.createElement('span');
+                    span.className = "bg-white border border-gray-300 px-2 py-1 rounded-lg text-xs font-medium text-gray-700 shadow-sm flex items-center gap-1";
+                    span.innerHTML = `${miniImg} ${name.replace('(게스트) ','')} (${stats[name]?.waitingStreak || 0}회 대기)`;
+                    waitingList.appendChild(span);
+                });
+            } else {
+                waitingContainer.classList.add('hidden');
+            }
+        }
+
+        function recordResult(p1, p2, p3, p4, winnerTeam, btnElement) {
+            const parent = btnElement.parentElement;
+            parent.innerHTML = `<div class="col-span-full text-center text-green-600 font-bold bg-green-50 py-2 rounded-xl text-sm shadow-inner">기록 완료 ✅</div>`;
+
+            if(winnerTeam === 'A') {
+                stats[p1].win += 1; stats[p2].win += 1; stats[p3].lose += 1; stats[p4].lose += 1;
+            } else {
+                stats[p3].win += 1; stats[p4].win += 1; stats[p1].lose += 1; stats[p2].lose += 1;
+            }
+            [p1, p2, p3, p4].forEach(name => stats[name].matchCount += 1);
+
+            localStorage.setItem('together_stats', JSON.stringify(stats));
+            renderScoreboard();
+        }
+    </script>
+</body>
+</html>
