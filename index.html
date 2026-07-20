@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🏸 투게더 플레이 (태블릿 프리미엄 v2.5)</title>
+    <title>🏸 투게더 플레이 (태블릿 프리미엄 v2.6)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body { -webkit-user-select: none; user-select: none; touch-action: manipulation; padding-bottom: 70px; background-color: #f3f4f6; }
@@ -16,10 +16,10 @@
 
     <header class="bg-blue-600 text-white p-5 shadow-md sticky top-0 z-50 flex justify-between items-center">
         <h1 class="text-2xl font-bold flex items-center gap-2">
-            🏸 투게더 플레이 <span id="app-version-tag" class="text-xs bg-blue-800 px-2 py-1 rounded">v2.5 (게스트삭제 & 누적기록 추가)</span>
+            🏸 투게더 플레이 <span id="app-version-tag" class="text-xs bg-blue-800 px-2 py-1 rounded">v2.6 (중간불참 전적보존)</span>
         </h1>
         <div class="text-right">
-            <span class="text-sm opacity-90">현재 참석:</span>
+            <span class="text-sm opacity-90">현재 매칭 대상:</span>
             <span id="present-count" class="text-xl font-bold text-yellow-300">0</span><span class="text-sm opacity-90">명</span>
         </div>
     </header>
@@ -28,8 +28,8 @@
     <div id="tab-attendance" class="tab-content active max-w-4xl mx-auto p-4">
         <div class="bg-white p-5 rounded-xl shadow-sm mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div>
-                <h2 class="text-lg font-bold text-gray-700">👥 오늘 참석할 회원을 선택해주세요</h2>
-                <p class="text-xs text-gray-500 mt-1">사원증 카드를 누르면 출석 상태가 전환되며, 우측 하단 [📷] 버튼으로 사진을 변경할 수 있습니다.</p>
+                <h2 class="text-lg font-bold text-gray-700">👥 회원 매칭 및 상태 관리</h2>
+                <p class="text-xs text-gray-500 mt-1">카드를 누르면 [매칭참가 ➡️ 조기퇴근(전적보존) ➡️ 미참석] 순으로 상태가 전환됩니다.</p>
             </div>
             <div class="flex gap-2 w-full sm:w-auto">
                 <button onclick="resetAttendance()" class="bg-red-100 hover:bg-red-200 text-red-700 font-bold py-3 px-4 rounded-xl text-md active:scale-95 transition-all">오늘 전적 초기화</button>
@@ -59,7 +59,7 @@
                 <div class="bg-white p-5 rounded-xl shadow-sm flex justify-between items-center">
                     <div>
                         <h2 class="text-lg font-bold text-gray-800">🎲 스마트 자동 대진 구성</h2>
-                        <p class="text-xs text-gray-500 mt-1">대기 횟수가 많고 경기 수가 적은 사람을 우선 매칭합니다.</p>
+                        <p class="text-xs text-gray-500 mt-1">조기 퇴근자를 제외하고 대기 횟수가 많은 사람을 우선 매칭합니다.</p>
                     </div>
                     <button onclick="generateAIMatches()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl shadow-md text-md active:scale-95 transition-all">
                         ⚡ 랜덤 대진 만들기
@@ -145,13 +145,17 @@
     </nav>
 
     <script>
+        // 동호회 실제 회원 명단 및 순서 완벽 고정 반영 완료
         const baseMembers = ["김경수", "김동률", "김동훈", "김보승", "김영래", "김지렬", "김기섭", "김기태", 
             "방일영", "배부현", "백광원", "박성준", "박종석", "신성균", "심윤섭", "심제용", 
             "양찬모", "엄주표", "원왕식", "이진기", "임용일", "장수희", "전두만", "조민국", 
             "최경순", "최진규", "최종선", "한수길", "함원재", "황웅건", "마성률"];
 
         let guestMembers = JSON.parse(localStorage.getItem('together_guests')) || [];
-        let presentMembers = new Set(JSON.parse(localStorage.getItem('together_present')) || []);
+        
+        // 상태값 정의: 'present'(매칭참가), 'left'(조기퇴근), 'absent'(미참석)
+        let memberStatus = JSON.parse(localStorage.getItem('together_member_status')) || {};
+        
         let stats = JSON.parse(localStorage.getItem('together_stats')) || {};
         let cumulativeStats = JSON.parse(localStorage.getItem('together_cumulative_stats')) || {};
         let profilePhotos = JSON.parse(localStorage.getItem('together_photos')) || {};
@@ -161,11 +165,20 @@
         function initStats(name) {
             if(!stats[name]) stats[name] = { matchCount: 0, win: 0, lose: 0, waitingStreak: 0 };
             if(!cumulativeStats[name]) cumulativeStats[name] = { matchCount: 0, win: 0, lose: 0 };
+            if(!memberStatus[name]) memberStatus[name] = 'absent';
         }
         baseMembers.forEach(initStats);
         guestMembers.forEach(initStats);
 
         window.onload = function() {
+            // 하위 호환성 자동 전환: 이전 v2.5 출석 데이터를 새 v2.6 상태로 이전
+            const oldPresent = JSON.parse(localStorage.getItem('together_present')) || [];
+            if(oldPresent.length > 0) {
+                oldPresent.forEach(name => { memberStatus[name] = 'present'; });
+                localStorage.removeItem('together_present');
+                localStorage.setItem('together_member_status', JSON.stringify(memberStatus));
+            }
+
             renderMembers();
             renderScoreboard();
             renderCumulativeScoreboard();
@@ -193,12 +206,15 @@
         }
 
         function toggleAttendance(name) {
-            if(presentMembers.has(name)) {
-                presentMembers.delete(name);
+            const current = memberStatus[name] || 'absent';
+            if(current === 'absent') {
+                memberStatus[name] = 'present';
+            } else if(current === 'present') {
+                memberStatus[name] = 'left';
             } else {
-                presentMembers.add(name);
+                memberStatus[name] = 'absent';
             }
-            localStorage.setItem('together_present', JSON.stringify([...presentMembers]));
+            localStorage.setItem('together_member_status', JSON.stringify(memberStatus));
             renderMembers();
         }
 
@@ -207,25 +223,40 @@
             memberGrid.innerHTML = '';
 
             const allMembers = [...baseMembers, ...guestMembers];
-            document.getElementById('present-count').innerText = presentMembers.size;
+            
+            // 현재 대진 타겟인 사람 계산
+            const activeCount = allMembers.filter(name => memberStatus[name] === 'present').length;
+            document.getElementById('present-count').innerText = activeCount;
 
             allMembers.forEach(name => {
-                const isPresent = presentMembers.has(name);
+                const status = memberStatus[name] || 'absent';
                 const isGuest = guestMembers.includes(name);
                 const photo = profilePhotos[name];
 
                 const card = document.createElement('div');
-                card.className = `relative flex flex-col overflow-hidden rounded-2xl border-2 transition-all cursor-pointer active:scale-95 ${
-                    isPresent ? 'border-blue-500 bg-blue-50/40 shadow-md ring-2 ring-blue-400/20' : 'border-gray-200 bg-white shadow-sm opacity-70'
-                }`;
+                
+                let cardClass = '';
+                let statusTag = '';
+                
+                if(status === 'present') {
+                    cardClass = 'border-blue-500 bg-blue-50/40 shadow-md ring-2 ring-blue-400/20';
+                    statusTag = '<div class="absolute top-2 right-2 bg-blue-500 text-white font-bold px-2 py-0.5 rounded-full text-[10px] shadow">매칭중</div>';
+                } else if(status === 'left') {
+                    cardClass = 'border-amber-400 bg-amber-50/60 shadow-sm opacity-80';
+                    statusTag = '<div class="absolute top-2 right-2 bg-amber-500 text-white font-bold px-2 py-0.5 rounded-full text-[10px] shadow">조기퇴근</div>';
+                } else {
+                    cardClass = 'border-gray-200 bg-white shadow-sm opacity-40';
+                }
+
+                card.className = `relative flex flex-col overflow-hidden rounded-2xl border-2 transition-all cursor-pointer active:scale-95 ${cardClass}`;
                 card.setAttribute('onclick', `toggleAttendance('${name}')`);
 
                 const photoBlock = photo 
-                    ? `<div class="w-full h-40 bg-cover bg-center border-b border-gray-200" style="background-image: url('${photo}')"></div>`
-                    : `<div class="w-full h-40 ${isPresent ? 'bg-blue-100 text-blue-400' : 'bg-gray-100 text-gray-400'} flex items-center justify-center text-5xl border-b border-gray-200 font-light">${isGuest ? '🔥' : '👤'}</div>`;
+                    ? `<div class="w-full h-40 border-b border-gray-200" style="background-image: url('${photo}'); background-size: cover; background-position: center; image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges;"></div>`
+                    : `<div class="w-full h-40 ${status === 'present' ? 'bg-blue-100 text-blue-400' : status === 'left' ? 'bg-amber-100 text-amber-400' : 'bg-gray-100 text-gray-400'} flex items-center justify-center text-5xl border-b border-gray-200 font-light">${isGuest ? '🔥' : '👤'}</div>`;
 
                 const deleteButton = isGuest 
-                    ? `<button onclick="deleteGuestMember('${name}', event)" class="absolute top-2 right-10 bg-red-600 hover:bg-red-700 text-white rounded-full w-8 h-8 text-xs flex items-center justify-center shadow-md transition-all z-10">🗑️</button>` 
+                    ? `<button onclick="deleteGuestMember('${name}', event)" class="absolute top-2 right-16 bg-red-600 hover:bg-red-700 text-white rounded-full w-8 h-8 text-xs flex items-center justify-center shadow-md transition-all z-10">🗑️</button>` 
                     : '';
 
                 card.innerHTML = `
@@ -237,7 +268,7 @@
                     </div>
                     <button onclick="triggerPhotoUpload('${name}', event)" class="absolute top-2 left-2 bg-black/50 hover:bg-black/70 text-white rounded-full w-8 h-8 text-xs flex items-center justify-center shadow-md backdrop-blur-sm transition-all">📷</button>
                     ${deleteButton}
-                    ${isPresent ? '<div class="absolute top-2 right-2 bg-blue-500 text-white font-bold px-2 py-0.5 rounded-full text-[10px] shadow">출석</div>' : ''}
+                    ${statusTag}
                 `;
                 memberGrid.appendChild(card);
             });
@@ -246,21 +277,29 @@
         function renderScoreboard() {
             const scoreboard = document.getElementById('scoreboard');
             scoreboard.innerHTML = '';
-            const activePlayers = [...presentMembers].sort((a,b) => (stats[b].win - stats[a].win) || (stats[b].matchCount - stats[a].matchCount));
+            
+            const allMembers = [...baseMembers, ...guestMembers];
+            // 경기 전적이 존재하거나, 참여중이거나, 조기퇴근한 인원 전원 포함 (미참석자만 제외)
+            const activePlayers = allMembers.filter(name => memberStatus[name] === 'present' || memberStatus[name] === 'left' || (stats[name] && stats[name].matchCount > 0));
+            
+            activePlayers.sort((a,b) => (stats[b].win - stats[a].win) || (stats[b].matchCount - stats[a].matchCount));
 
             if(activePlayers.length === 0) {
-                scoreboard.innerHTML = `<div class="col-span-full text-center text-gray-400 py-4">출석한 회원이 없습니다.</div>`;
+                scoreboard.innerHTML = `<div class="col-span-full text-center text-gray-400 py-4">활성화된 회원이 없습니다.</div>`;
                 return;
             }
 
             activePlayers.forEach((name, index) => {
                 const userStat = stats[name];
+                const status = memberStatus[name];
                 const div = document.createElement('div');
-                div.className = "flex justify-between items-center bg-gray-50 p-2.5 rounded-lg border border-gray-100";
+                div.className = `flex justify-between items-center p-2.5 rounded-lg border ${status === 'left' ? 'bg-amber-50/50 border-amber-100 opacity-75' : 'bg-gray-50 border-gray-100'}`;
                 div.innerHTML = `
                     <div class="flex items-center gap-2 min-w-0">
                         <span class="text-xs font-bold bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded shrink-0">${index + 1}</span>
-                        <span class="font-medium text-gray-700 truncate text-xs sm:text-sm">${name.replace('(게스트) ', '')}</span>
+                        <span class="font-medium text-gray-700 truncate text-xs sm:text-sm">
+                            ${name.replace('(게스트) ', '')} ${status === 'left' ? '<span class="text-[10px] text-amber-600 bg-amber-100 px-1 rounded">퇴근</span>' : ''}
+                        </span>
                     </div>
                     <span class="text-xs text-gray-500 shrink-0">
                         <b class="text-blue-600">${userStat.win}승</b> (${userStat.lose}패)
@@ -271,15 +310,19 @@
         }
 
         function copyTextScoreboard() {
-            const activePlayers = [...presentMembers].sort((a,b) => (stats[b].win - stats[a].win) || (stats[b].matchCount - stats[a].matchCount));
-            if(activePlayers.length === 0) return alert("출석 처리된 회원이 없습니다.");
+            const allMembers = [...baseMembers, ...guestMembers];
+            const activePlayers = allMembers.filter(name => memberStatus[name] === 'present' || memberStatus[name] === 'left' || (stats[name] && stats[name].matchCount > 0));
+            if(activePlayers.length === 0) return alert("출석 데이터가 없습니다.");
+
+            activePlayers.sort((a,b) => (stats[b].win - stats[a].win) || (stats[b].matchCount - stats[a].matchCount));
 
             let today = new Date();
             let dateStr = `${today.getFullYear()}-${today.getMonth()+1}-${today.getDate()}`;
             
             let text = `🏸 오늘 순위표 텍스트 복사 (${dateStr})\n-------------\n`;
             activePlayers.forEach((name, index) => {
-                text += `${index + 1}위. ${name.replace('(게스트) ', '')} : ${stats[name].win}승 ${stats[name].lose}패\n`;
+                const tag = memberStatus[name] === 'left' ? '(퇴근)' : '';
+                text += `${index + 1}위. ${name.replace('(게스트) ', '')}${tag} : ${stats[name].win}승 ${stats[name].lose}패\n`;
             });
 
             navigator.clipboard.writeText(text).then(() => {
@@ -327,12 +370,14 @@
             if(!name) return;
             
             const guestName = `(게스트) ${name}`;
-            guestMembers.push(guestName);
-            localStorage.setItem('together_guests', JSON.stringify(guestMembers));
+            if(!guestMembers.includes(guestName)){
+                guestMembers.push(guestName);
+                localStorage.setItem('together_guests', JSON.stringify(guestMembers));
+            }
             
             initStats(guestName);
-            presentMembers.add(guestName);
-            localStorage.setItem('together_present', JSON.stringify([...presentMembers]));
+            memberStatus[guestName] = 'present';
+            localStorage.setItem('together_member_status', JSON.stringify(memberStatus));
 
             input.value = '';
             renderMembers();
@@ -340,22 +385,28 @@
 
         function deleteGuestMember(guestName, event) {
             event.stopPropagation();
-            if(confirm("게스트를 삭제하시겠습니까?")) {
+            if(confirm("게스트를 완전히 삭제하시겠습니까? (누적 기록도 함께 제거됩니다)")) {
                 guestMembers = guestMembers.filter(m => m !== guestName);
                 localStorage.setItem('together_guests', JSON.stringify(guestMembers));
-                presentMembers.delete(guestName);
-                localStorage.setItem('together_present', JSON.stringify([...presentMembers]));
+                delete memberStatus[guestName];
+                localStorage.setItem('together_member_status', JSON.stringify(memberStatus));
                 delete profilePhotos[guestName];
                 delete stats[guestName];
+                delete cumulativeStats[guestName];
                 localStorage.setItem('together_photos', JSON.stringify(profilePhotos));
                 localStorage.setItem('together_stats', JSON.stringify(stats));
+                localStorage.setItem('together_cumulative_stats', JSON.stringify(cumulativeStats));
                 renderMembers();
+                renderCumulativeScoreboard();
             }
         }
 
         function generateAIMatches() {
-            const players = [...presentMembers];
-            if (players.length < 4) return alert("4명 이상 필요합니다.");
+            // 오직 'present'(매칭중) 상태인 인원만 대진 구성 대상으로 확보
+            const allMembers = [...baseMembers, ...guestMembers];
+            const players = allMembers.filter(name => memberStatus[name] === 'present');
+            
+            if (players.length < 4) return alert("매칭 참여중인 인원이 4명 이상 필요합니다.");
 
             players.sort((a, b) => (stats[b].waitingStreak * 10 - stats[b].matchCount) - (stats[a].waitingStreak * 10 - stats[a].matchCount));
 
@@ -403,15 +454,15 @@
         }
 
         function resetAttendance() {
-            if (confirm("오늘의 당일 전적 및 출석 데이터가 깨끗하게 비워졌습니다. (누적기록 안전보존 👍)")) {
-                localStorage.removeItem('together_present'); 
+            if (confirm("오늘의 당일 전적 및 모든 상태가 초기화됩니다. (누적기록 안전보존 👍)")) {
+                localStorage.removeItem('together_member_status'); 
                 localStorage.removeItem('together_stats');   
                 window.location.reload(); 
             }
         }
 
         function resetCumulativeStats() {
-            if (confirm("정말로 초기화하시겠습니까?")) {
+            if (confirm("정말로 연말 누적 데이터를 초기화하시겠습니까?")) {
                 cumulativeStats = {};
                 baseMembers.forEach(initStats);
                 guestMembers.forEach(initStats);
