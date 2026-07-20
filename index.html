@@ -3,50 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🏸 투게더 플레이 (태블릿 프리미엄 v2.5)</title>
+    <title>🏸 투게더 플레이 (태블릿 프리미엄 v2.51)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+        body { -webkit-user-select: none; user-select: none; touch-action: manipulation; padding-bottom: 70px; background-color: #f3f4f6; }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
     </style>
 </head>
-<body class="bg-gray-100 min-h-screen text-gray-800 font-sans pb-24">
+<body>
 
     <header class="bg-blue-600 text-white p-5 shadow-md sticky top-0 z-50 flex justify-between items-center">
         <h1 class="text-2xl font-bold flex items-center gap-2">
-            🏸 투게더 플레이 <span id="app-version-tag" class="text-xs bg-blue-800 px-2 py-1 rounded">v2.5 (게스트삭제 & 누적기록 추가)</span>
+            🏸 투게더 플레이 <span id="app-version-tag" class="text-xs bg-blue-800 px-2 py-1 rounded">v2.51 (출석해제 기록보존 적용)</span>
         </h1>
         <div class="text-right">
             <span class="text-sm opacity-90">현재 참석:</span>
-            <span id="present-count" class="text-2xl font-black text-yellow-300 ml-1">0</span>명
+            <span id="present-count" class="text-xl font-bold text-yellow-300">0</span><span class="text-sm opacity-90">명</span>
         </div>
     </header>
 
-    <div id="tab-attendance" class="tab-content active max-w-7xl mx-auto p-4">
-        <div class="bg-gradient-to-r from-blue-50 to-indigo-50 p-5 rounded-xl border border-blue-200 shadow-sm mb-6">
-            <h3 class="text-md font-bold text-blue-800 mb-2">👤 오늘 온 게스트 즉석 등록</h3>
-            <div class="flex flex-col sm:flex-row gap-3 items-center">
-                <input type="text" id="guest-name-input" placeholder="게스트 이름 입력 (예: 홍길동)" class="w-full sm:flex-1 p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg">
-                <div class="w-full sm:w-auto flex gap-2">
-                    <label class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold px-4 py-3 rounded-xl text-center cursor-pointer text-sm whitespace-nowrap active:scale-95 transition-all">
-                        🖼️ 사진 선택
-                        <input type="file" id="guest-photo-input" accept="image/*" class="hidden" onchange="previewGuestPhoto(this)">
-                    </label>
-                    <button onclick="addGuestMember()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl text-lg active:scale-95 transition-all whitespace-nowrap">
-                        + 게스트 추가
-                    </button>
-                </div>
-            </div>
-            <div id="photo-preview-container" class="mt-2 hidden text-xs text-blue-600 flex items-center gap-2">
-                <span class="inline-block w-8 h-10 rounded bg-blue-200" id="photo-preview-circle"></span>
-                <span>사진이 선택되었습니다.</span>
-            </div>
-        </div>
-
+    <!-- 1. 출석 체크 탭 -->
+    <div id="tab-attendance" class="tab-content active max-w-4xl mx-auto p-4">
         <div class="bg-white p-5 rounded-xl shadow-sm mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div>
-                <h2 class="text-lg font-bold text-gray-700">👥 오늘 참석할 회원을 선택해 주세요</h2>
+                <h2 class="text-lg font-bold text-gray-700">👥 오늘 참석할 회원을 선택해주세요</h2>
                 <p class="text-xs text-gray-500 mt-1">사원증 카드를 누르면 출석 상태가 전환되며, 우측 하단 [📷] 버튼으로 사진을 변경할 수 있습니다.</p>
             </div>
             <div class="flex gap-2 w-full sm:w-auto">
@@ -56,53 +37,70 @@
                 </button>
             </div>
         </div>
-        <div id="member-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5"></div>
+
+        <div class="bg-white p-4 rounded-xl shadow-sm mb-6 border border-amber-200 bg-amber-50/50">
+            <h3 class="text-sm font-bold text-amber-800 mb-2">➕ 게스트(외부 손님) 즉시 추가</h3>
+            <div class="flex gap-2">
+                <input type="text" id="guest-name-input" placeholder="게스트 이름을 입력하세요" class="flex-1 px-4 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                <button onclick="addGuestMember()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2 rounded-xl text-sm active:scale-95 transition-all">등록</button>
+            </div>
+        </div>
+
+        <div id="member-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-8">
+            <!-- 자바스크립트로 회원 카드 렌더링 -->
+        </div>
     </div>
 
+    <!-- 2. 경기 대진 / 결과 탭 -->
     <div id="tab-match" class="tab-content max-w-4xl mx-auto p-4">
-        <div id="admin-match-header" class="bg-white p-5 rounded-xl shadow-sm mb-6 flex justify-between items-center">
-            <div>
-                <h2 class="text-lg font-bold text-gray-700">🎲 AI 스마트 대진표 매니저</h2>
-                <p class="text-xs text-gray-500 mt-1">동일 팀/상대 반복을 최소화하여 대진을 구성합니다.</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="md:col-span-2 space-y-4">
+                <div class="bg-white p-5 rounded-xl shadow-sm flex justify-between items-center">
+                    <div>
+                        <h2 class="text-lg font-bold text-gray-800">🎲 스마트 자동 대진 구성</h2>
+                        <p class="text-xs text-gray-500 mt-1">대기 횟수가 많고 경기 수가 적은 사람을 우선 매칭합니다.</p>
+                    </div>
+                    <button onclick="generateAIMatches()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl shadow-md text-md active:scale-95 transition-all">
+                        ⚡ 랜덤 대진 만들기
+                    </button>
+                </div>
+
+                <div id="court-area" class="space-y-4">
+                    <!-- 대진 결과 코트가 생성되는 영역 -->
+                    <div class="bg-white p-8 rounded-xl shadow-sm text-center text-gray-400">
+                        [랜덤 대진 만들기] 버튼을 누르면 대진표가 자동으로 생성됩니다.
+                    </div>
+                </div>
             </div>
-            <button onclick="generateAIMatches()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl shadow-md text-lg active:scale-95 transition-all">
-                🤖 AI 대진 생성
-            </button>
-        </div>
 
-        <div id="courts-container" class="space-y-6">
-            <div class="bg-white p-8 rounded-2xl shadow text-center text-gray-400 py-12">
-                아직 생성된 대진이 없습니다.
+            <!-- 우측 당일 전적 현황판 -->
+            <div class="space-y-4">
+                <div class="bg-white p-4 rounded-xl shadow-sm">
+                    <h3 class="text-md font-bold text-gray-800 mb-3 border-b pb-2 flex justify-between items-center">
+                        <span>📊 오늘의 전적 순위표</span>
+                        <span class="text-xs font-normal text-gray-400">(승리 순 정렬)</span>
+                    </h3>
+                    <div id="scoreboard" class="space-y-2 max-h-[450px] overflow-y-auto pr-1">
+                        <!-- 당일 스탯 렌더링 영역 -->
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl shadow-sm">
+                    <h3 class="text-md font-bold text-yellow-800 mb-2">📢 회원들에게 카톡 공유</h3>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="alert('실시간 라이브 화면 링크가 복사되었습니다. (데모)')" class="bg-white hover:bg-gray-50 text-blue-600 border border-blue-200 font-bold py-2.5 px-4 rounded-xl text-xs shadow-sm active:scale-95 transition-all">
+                            🔗 실시간 라이브 화면 링크 복사
+                        </button>
+                        <button onclick="copyTextScoreboard()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-4 rounded-xl text-md shadow active:scale-95 transition-all flex items-center justify-center gap-2">
+                            📝 오늘 순위표 텍스트 복사
+                        </button>
+                    </div>
+                </div>
             </div>
-        </div>
-
-        <div id="waiting-container" class="mt-6 bg-gray-200 p-4 rounded-xl hidden">
-            <h3 class="text-sm font-bold text-gray-600 mb-2">💤 이번 경기 대기자</h3>
-            <div id="waiting-list" class="flex flex-wrap gap-2"></div>
-        </div>
-
-        <div id="share-section" class="mt-8 bg-yellow-50 border border-yellow-200 p-5 rounded-xl shadow-sm">
-            <h3 class="text-md font-bold text-yellow-800 mb-2">📢 회원들에게 카톡 공유하기</h3>
-            <p class="text-xs text-yellow-600 mb-4">현재까지 누적된 경기 결과 및 순위를 동호회 단톡방에 빠르게 전송해 보세요.</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button onclick="copyMemberViewLink()" class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-4 rounded-xl text-md shadow active:scale-95 transition-all flex items-center justify-center gap-2">
-                    🔗 실시간 라이브 화면 링크 복사
-                </button>
-                <button onclick="copyTextScoreboard()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-4 rounded-xl text-md shadow active:scale-95 transition-all flex items-center justify-center gap-2">
-                    📝 오늘 순위표 텍스트 복사
-                </button>
-            </div>
-        </div>
-
-        <div class="mt-6 bg-white p-5 rounded-xl shadow-sm border-2 border-indigo-100">
-            <h3 class="text-md font-bold text-indigo-900 mb-3 flex items-center gap-2">
-                📊 오늘 경기 현황 스코어보드
-                <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-normal">실시간 업데이트</span>
-            </h3>
-            <div id="scoreboard" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-sm"></div>
         </div>
     </div>
 
+    <!-- 3. 누적 기록 탭 -->
     <div id="tab-cumulative" class="tab-content max-w-4xl mx-auto p-4">
         <div class="bg-white p-5 rounded-xl shadow-sm mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div>
@@ -127,16 +125,18 @@
                     </tr>
                 </thead>
                 <tbody id="cumulative-tbody" class="divide-y divide-gray-200 text-sm">
-                    </tbody>
+                    <!-- 누적 스탯 렌더링 영역 -->
+                </tbody>
             </table>
         </div>
     </div>
 
     <input type="file" id="global-photo-upload" accept="image/*" class="hidden" onchange="handleGlobalPhotoUpload(this)">
 
+    <!-- 하단 네비게이션 바 -->
     <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg flex justify-around p-3 text-sm font-medium z-50">
         <button id="nav-attendance" onclick="switchTab('attendance')" class="flex-1 text-blue-600 flex flex-col items-center gap-1 font-bold">
-            <span class="text-xl">🟢</span>출석체크
+            <span class="text-xl">👥</span>참석체크
         </button>
         <button id="nav-match" onclick="switchTab('match')" class="flex-1 text-gray-400 flex flex-col items-center gap-1">
             <span class="text-xl">🎲</span>경기대진/결과
@@ -147,25 +147,17 @@
     </nav>
 
     <script>
-        const baseMembers = [
-            "김경수", "김동률", "김동훈", "김보승", "김영래", "김지렬", "김기섭", "김기태", 
-            "방일영", "배부현", "백광원", "박성준", "박종석", "신성균", "심윤섭", "심제용", 
-            "양찬모", "엄주표", "원왕식", "이진기", "임용일", "장수희", "전두만", "조민국", 
-            "최경순", "최진규", "최종선", "한수길", "함원재", "황웅건", "마성률"
-        ];
+        // 기본 고정 회원 명단
+        const baseMembers = ["강민우", "김도현", "김서준", "김진우", "박준영", "배재현", "서한결", "오유민", "윤지상", "이동현", "이성민", "이준우", "정우진", "최윤성", "한승우", "홍길동"];
 
+        // 로컬스토리지 데이터 로드 및 초기화
         let guestMembers = JSON.parse(localStorage.getItem('together_guests')) || [];
         let presentMembers = new Set(JSON.parse(localStorage.getItem('together_present')) || []);
         let stats = JSON.parse(localStorage.getItem('together_stats')) || {};
-        // 누적 기록 변수 (기존 유저의 데이터 유실 방지를 위해 없으면 빈 객체로 생성)
         let cumulativeStats = JSON.parse(localStorage.getItem('together_cumulative_stats')) || {};
         let profilePhotos = JSON.parse(localStorage.getItem('together_photos')) || {};
 
         let currentPhotoTarget = null;
-        let tempGuestPhotoBase64 = null;
-
-        const urlParams = new URLSearchParams(window.location.search);
-        const isMemberMode = urlParams.get('view') === 'member';
 
         // 오늘 기록 및 누적 기록 구조 초기화 함수
         function initStats(name) {
@@ -175,136 +167,15 @@
         baseMembers.forEach(initStats);
         guestMembers.forEach(initStats);
 
+        // 페이지 로드시 첫 실행
         window.onload = function() {
-            if(isMemberMode) {
-                document.getElementById('app-version-tag').innerText = "회원 전용 뷰어";
-                document.getElementById('app-version-tag').className = "text-xs bg-green-700 text-white px-2 py-1 rounded";
-                document.getElementById('admin-match-header').style.display = 'none';
-                document.getElementById('nav-attendance').style.display = 'none';
-                document.getElementById('share-section').style.display = 'none';
-                switchTab('match');
-            } else {
-                renderMembers();
-            }
+            renderMembers();
+            renderScoreboard();
+            renderCumulativeScoreboard();
         };
 
-        function copyMemberViewLink() {
-            const baseUrl = window.location.origin + window.location.pathname;
-            const memberViewUrl = `${baseUrl}?view=member`;
-            navigator.clipboard.writeText(memberViewUrl).then(() => {
-                alert("회원 전용 '실시간 결과보기 링크'가 복사되었습니다!\n카카오톡 단톡방에 [붙여넣기] 하시면 됩니다.");
-            }).catch(err => {
-                window.prompt("아래 주소를 복사해서 카톡방에 공유하세요:", memberViewUrl);
-            });
-        }
-
-        function copyTextScoreboard() {
-            const activePlayers = [...presentMembers].sort((a,b) => (stats[b].win - stats[a].win) || (stats[b].matchCount - stats[a].matchCount));
-            if(activePlayers.length === 0) return alert("출석 처리된 회원이 없습니다.");
-
-            let today = new Date();
-            let textResult = `[🏸 투게더 플레이 - 오늘 경기 결과 현황]\n📅 일시: ${today.getFullYear()}-${today.getMonth()+1}-${today.getDate()}\n━━━━━━━━━━━━━━━━━━━━\n`;
-            activePlayers.forEach((name, index) => {
-                const userStat = stats[name] || {lose:0, win:0, matchCount:0};
-                textResult += `${index + 1}위. ${name.replace('(게스트) ', '[게스트] ')} : ${userStat.win}승 ${userStat.lose}패\n`;
-            });
-            textResult += `━━━━━━━━━━━━━━━━━━━━\n🔥 링크를 누르면 실시간 대진표를 볼 수 있습니다.`;
-
-            navigator.clipboard.writeText(textResult).then(() => {
-                alert("순위표 문자가 복사되었습니다! 카톡방에 [붙여넣기] 하세요. 👍");
-            });
-        }
-
-        function previewGuestPhoto(input) {
-            if (input.files && input.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    tempGuestPhotoBase64 = e.target.result;
-                    document.getElementById('photo-preview-container').classList.remove('hidden');
-                    document.getElementById('photo-preview-circle').style.backgroundImage = `url('${tempGuestPhotoBase64}')`;
-                    document.getElementById('photo-preview-circle').style.backgroundSize = 'cover';
-                };
-                reader.readAsDataURL(input.files[0]);
-            }
-        }
-
-        function addGuestMember() {
-            const input = document.getElementById('guest-name-input');
-            const name = input.value.trim();
-            if(!name) return alert('이름을 입력해 주세요.');
-            
-            const guestName = `(게스트) ${name}`;
-            if(baseMembers.includes(guestName) || guestMembers.includes(guestName)) return alert('이미 존재하는 이름입니다.');
-
-            guestMembers.push(guestName);
-            localStorage.setItem('together_guests', JSON.stringify(guestMembers));
-            initStats(guestName);
-            presentMembers.add(guestName);
-            
-            if(tempGuestPhotoBase64) {
-                profilePhotos[guestName] = tempGuestPhotoBase64;
-                localStorage.setItem('together_photos', JSON.stringify(profilePhotos));
-            }
-
-            input.value = '';
-            tempGuestPhotoBase64 = null;
-            document.getElementById('guest-photo-input').value = '';
-            document.getElementById('photo-preview-container').classList.add('hidden');
-            renderMembers();
-            alert(`${name} 님이 게스트로 추가되었습니다.`);
-        }
-
-        // 게스트 즉시 삭제 기능 함수
-        function deleteGuestMember(guestName, event) {
-            event.stopPropagation(); // 카드 클릭(출석 체크) 이벤트 방지
-            const realName = guestName.replace('(게스트) ', '');
-            if(confirm(`📢 [${realName}] 게스트를 목록에서 완전히 삭제하시겠습니까?\n(해당 게스트의 오늘 전적 및 업로드된 사진도 함께 삭제됩니다.)`)) {
-                
-                // 1. 게스트 배열에서 제외
-                guestMembers = guestMembers.filter(m => m !== guestName);
-                localStorage.setItem('together_guests', JSON.stringify(guestMembers));
-                
-                // 2. 출석 목록에서 삭제
-                presentMembers.delete(guestName);
-                localStorage.setItem('together_present', JSON.stringify([...presentMembers]));
-                
-                // 3. 사진 및 실시간 스탯 삭제
-                delete profilePhotos[guestName];
-                delete stats[guestName];
-                localStorage.setItem('together_photos', JSON.stringify(profilePhotos));
-                localStorage.setItem('together_stats', JSON.stringify(stats));
-                
-                // 4. 단, 총 누적기록(cumulativeStats)은 연말정산을 위해 데이터 유지를 원할 수 있으므로 그대로 두되 필요시 누적 초기화로 제거 가능.
-                
-                renderMembers();
-                alert(`${realName} 게스트가 삭제되었습니다.`);
-            }
-        }
-
-        function triggerPhotoUpload(name, event) {
-            event.stopPropagation();
-            currentPhotoTarget = name;
-            document.getElementById('global-photo-upload').click();
-        }
-
-        function handleGlobalPhotoUpload(input) {
-            if (input.files && input.files[0] && currentPhotoTarget) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    profilePhotos[currentPhotoTarget] = e.target.result;
-                    localStorage.setItem('together_photos', JSON.stringify(profilePhotos));
-                    renderMembers();
-                    if(document.getElementById('tab-match').classList.contains('active')) renderScoreboard();
-                    alert(`${currentPhotoTarget.replace('(게스트) ', '')} 회원의 사진이 업데이트되었습니다.`);
-                    currentPhotoTarget = null;
-                    input.value = '';
-                };
-                reader.readAsDataURL(input.files[0]);
-            }
-        }
-
+        // 탭 전환 시스템
         function switchTab(tabName) {
-            if(isMemberMode && tabName === 'attendance') return;
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.getElementById('nav-attendance').className = "flex-1 text-gray-400 flex flex-col items-center gap-1";
             document.getElementById('nav-match').className = "flex-1 text-gray-400 flex flex-col items-center gap-1";
@@ -313,6 +184,7 @@
             if(tabName === 'attendance') {
                 document.getElementById('tab-attendance').classList.add('active');
                 document.getElementById('nav-attendance').className = "flex-1 text-blue-600 flex flex-col items-center gap-1 font-bold";
+                renderMembers();
             } else if(tabName === 'match') {
                 document.getElementById('tab-match').classList.add('active');
                 document.getElementById('nav-match').className = "flex-1 text-blue-600 flex flex-col items-center gap-1 font-bold";
@@ -324,29 +196,43 @@
             }
         }
 
+        // 출석 체크 토글 함수
+        function toggleAttendance(name) {
+            if(presentMembers.has(name)) {
+                presentMembers.delete(name);
+            } else {
+                presentMembers.add(name);
+            }
+            localStorage.setItem('together_present', JSON.stringify([...presentMembers]));
+            renderMembers();
+            renderScoreboard();
+        }
+
+        // 회원 카드 렌더링
         function renderMembers() {
             const memberGrid = document.getElementById('member-grid');
             memberGrid.innerHTML = '';
-            const allList = [...baseMembers].sort().concat(guestMembers);
-            
-            allList.forEach(name => {
+
+            const allMembers = [...baseMembers, ...guestMembers];
+            document.getElementById('present-count').innerText = presentMembers.size;
+
+            allMembers.forEach(name => {
                 const isPresent = presentMembers.has(name);
-                const isGuest = name.startsWith('(게스트)');
+                const isGuest = guestMembers.includes(name);
                 const photo = profilePhotos[name];
+
                 const card = document.createElement('div');
-                
-                card.className = `relative overflow-hidden rounded-2xl border-2 shadow-md flex flex-col cursor-pointer transition-all duration-150 select-none ${isPresent ? 'bg-blue-50 border-blue-500 shadow-blue-100 scale-[0.98]' : 'bg-white border-gray-200'}`;
-                card.onclick = () => {
-                    if (presentMembers.has(name)) presentMembers.delete(name);
-                    else presentMembers.add(name);
-                    renderMembers();
-                };
-                
+                card.className = `relative flex flex-col overflow-hidden rounded-2xl border-2 transition-all cursor-pointer active:scale-95 ${
+                    isPresent 
+                    ? 'border-blue-500 bg-blue-50/40 shadow-md ring-2 ring-blue-400/20' 
+                    : 'border-gray-200 bg-white shadow-sm opacity-70'
+                }`;
+                card.setAttribute('onclick', `toggleAttendance('${name}')`);
+
                 const photoBlock = photo 
                     ? `<div class="w-full h-40 bg-cover bg-center border-b border-gray-200" style="background-image: url('${photo}')"></div>`
                     : `<div class="w-full h-40 ${isPresent ? 'bg-blue-100 text-blue-400' : 'bg-gray-100 text-gray-400'} flex items-center justify-center text-5xl border-b border-gray-200 font-light">${isGuest ? '🔥' : '👤'}</div>`;
 
-                // 게스트 카드일 경우 빨간색 삭제 쓰레기통 버튼(🗑️) 배치
                 const deleteButton = isGuest 
                     ? `<button onclick="deleteGuestMember('${name}', event)" class="absolute top-2 right-10 bg-red-600 hover:bg-red-700 text-white rounded-full w-8 h-8 text-xs flex items-center justify-center shadow-md transition-all z-10">🗑️</button>` 
                     : '';
@@ -354,9 +240,9 @@
                 card.innerHTML = `
                     ${photoBlock}
                     <div class="p-3 bg-white flex-1 flex flex-col items-center justify-center">
-                        <div class="text-base font-bold text-gray-800 truncate max-w-full">${name.replace('(게스트) ', '')}</div>
-                        <div class="text-[11px] mt-0.5 font-medium ${isGuest ? 'text-orange-500' : (isPresent ? 'text-blue-600' : 'text-gray-400')}">
-                            ${isGuest ? '게스트 회원' : (isPresent ? '🟢 오늘 출석' : '💤 대기 상태')}
+                        <div class="font-bold text-md text-gray-800 flex items-center gap-1">
+                            ${isGuest ? '<span class="text-xs bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded font-normal">게스트</span>' : ''}
+                            ${name.replace('(게스트) ', '')}
                         </div>
                     </div>
                     <button onclick="triggerPhotoUpload('${name}', event)" class="absolute top-2 left-2 bg-black/50 hover:bg-black/70 text-white rounded-full w-8 h-8 text-xs flex items-center justify-center shadow-md backdrop-blur-sm transition-all">📷</button>
@@ -365,34 +251,34 @@
                 `;
                 memberGrid.appendChild(card);
             });
-            document.getElementById('present-count').innerText = presentMembers.size;
-            localStorage.setItem('together_present', JSON.stringify([...presentMembers]));
         }
 
+        // 오늘의 전적 화면 순위표 렌더링 (★ 수정 핵심: 중도해제 회원 보존형)
         function renderScoreboard() {
             const scoreboard = document.getElementById('scoreboard');
             scoreboard.innerHTML = '';
-            const activePlayers = [...presentMembers].sort((a,b) => (stats[b].win - stats[a].win) || (stats[b].matchCount - stats[a].matchCount));
             
+            // 오늘 출석 중이거나, 출석 상태는 아니지만 오늘 최소 1경기 이상 치른 유저 모두 포함
+            const allTodayActiveKeys = new Set([...presentMembers, ...Object.keys(stats).filter(name => stats[name].matchCount > 0)]);
+            const activePlayers = [...allTodayActiveKeys].sort((a,b) => (stats[b].win - stats[a].win) || (stats[b].matchCount - stats[a].matchCount));
+
             if(activePlayers.length === 0) {
-                scoreboard.innerHTML = `<div class="col-span-full text-center text-gray-400 py-4">출석한 회원이 없습니다.</div>`;
+                scoreboard.innerHTML = `<div class="col-span-full text-center text-gray-400 py-4">오늘 기록이 있는 회원이 없습니다.</div>`;
                 return;
             }
 
-            activePlayers.forEach(name => {
-                const userStat = stats[name] || {lose:0, win:0, matchCount:0};
-                const photo = profilePhotos[name];
-                const div = document.createElement('div');
-                div.className = `p-2 rounded-lg border flex justify-between items-center gap-2 ${name.startsWith('(게스트)') ? 'bg-orange-50 border-orange-200' : 'bg-gray-50 border-gray-200'}`;
+            activePlayers.forEach((name, index) => {
+                const userStat = stats[name];
+                const isPresent = presentMembers.has(name);
                 
-                const miniAvatar = photo 
-                    ? `<div class="w-6 h-6 rounded-full bg-cover bg-center shrink-0" style="background-image: url('${photo}')"></div>`
-                    : `<span class="text-xs shrink-0">${name.startsWith('(게스트)') ? '🔥' : '👤'}</span>`;
-
+                const div = document.createElement('div');
+                div.className = `flex justify-between items-center bg-gray-50 p-2.5 rounded-lg border border-gray-100 ${!isPresent ? 'opacity-60 bg-gray-100' : ''}`;
                 div.innerHTML = `
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        ${miniAvatar}
-                        <span class="font-medium text-gray-700 truncate text-xs sm:text-sm">${name.replace('(게스트) ', '')}</span>
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-xs font-bold bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded shrink-0">${index + 1}</span>
+                        <span class="font-medium text-gray-700 truncate text-xs sm:text-sm">
+                            ${name.replace('(게스트) ', '')} ${!isPresent ? '<span class="text-[10px] text-gray-400 font-normal">(중도해제)</span>' : ''}
+                        </span>
                     </div>
                     <span class="text-xs text-gray-500 shrink-0">
                         <b class="text-blue-600">${userStat.win}승</b> (${userStat.lose}패)
@@ -402,12 +288,36 @@
             });
         }
 
-        // 새 탭: 연말정산용 총 누적 렌더링 함수
+        // 오늘 순위표 텍스트(문자) 복사 기능 (★ 수정 핵심: 중도해제 회원 보존형)
+        function copyTextScoreboard() {
+            const allTodayActiveKeys = new Set([...presentMembers, ...Object.keys(stats).filter(name => stats[name].matchCount > 0)]);
+            const activePlayers = [...allTodayActiveKeys].sort((a,b) => (stats[b].win - stats[a].win) || (stats[b].matchCount - stats[a].matchCount));
+            
+            if(activePlayers.length === 0) return alert("오늘 기록이 있는 회원이 없습니다.");
+
+            let today = new Date();
+            let dateStr = `${today.getFullYear()}-${today.getMonth()+1}-${today.getDate()}`;
+            
+            let text = `🏸 투게더 플레이 오늘 전적 현황 (${dateStr})\n------------------------\n`;
+            activePlayers.forEach((name, index) => {
+                const isPresent = presentMembers.has(name);
+                const tag = isPresent ? "" : " (중도해제)";
+                text += `${index + 1}위. ${name.replace('(게스트) ', '')}${tag} : ${stats[name].win}승 ${stats[name].lose}패 (총 ${stats[name].matchCount}경기)\n`;
+            });
+            text += `------------------------\n오늘도 모두 수고하셨습니다! 🔥`;
+
+            navigator.clipboard.writeText(text).then(() => {
+                alert("📋 오늘 순위표가 텍스트로 복사되었습니다!\n카카오톡 단톡방에 붙여넣기(Ctrl+V) 하세요.");
+            }).catch(err => {
+                alert("텍스트 복사에 실패했습니다. 직접 복사해주세요.");
+            });
+        }
+
+        // 연말 결산용 누적 데이터 렌더링
         function renderCumulativeScoreboard() {
             const tbody = document.getElementById('cumulative-tbody');
             tbody.innerHTML = '';
 
-            // 누적된 데이터가 존재하는 전체 유저 대상 소팅 (승리 수 많음 -> 경기 수 많음 순)
             const allPlayers = Object.keys(cumulativeStats).filter(name => cumulativeStats[name].matchCount > 0);
 
             if(allPlayers.length === 0) {
@@ -440,133 +350,116 @@
             });
         }
 
-        // 오늘 데이터 안심 초기화 (누적 데이터는 영향 없음)
-        function resetAttendance() {
-            if (confirm("📢 안심 초기화 안내\n오늘 경기한 당일 전적(승패)과 회원들의 출석체크 상태만 초기화합니다.\n(★ 연말 시상용 누적기록과 등록된 사진, 게스트 목록은 그대로 안전하게 보존됩니다.)\n\n정말로 초기화하고 새로 시작할까요?")) {
-                localStorage.removeItem('together_present'); 
-                localStorage.removeItem('together_stats');   
+        // 게스트 등록 추가 기능
+        function addGuestMember() {
+            const input = document.getElementById('guest-name-input');
+            const name = input.value.trim();
+            if(!name) return alert("이름을 입력해주세요.");
+            
+            const guestName = `(게스트) ${name}`;
+            if(baseMembers.includes(guestName) || guestMembers.includes(guestName)) {
+                return alert("이미 존재하는 회원이거나 등록된 게스트 이름입니다.");
+            }
+
+            guestMembers.push(guestName);
+            localStorage.setItem('together_guests', JSON.stringify(guestMembers));
+            
+            initStats(guestName);
+            presentMembers.add(guestName);
+            localStorage.setItem('together_present', JSON.stringify([...presentMembers]));
+
+            input.value = '';
+            renderMembers();
+            renderScoreboard();
+            alert(`${name} 님이 게스트로 추가되었습니다.`);
+        }
+
+        // 게스트 삭제 기능
+        function deleteGuestMember(guestName, event) {
+            event.stopPropagation();
+            const realName = guestName.replace('(게스트) ', '');
+            if(confirm(`📢 [${realName}] 게스트를 목록에서 완전히 삭제하시겠습니까?\n(해당 게스트의 오늘 전적 및 업로드된 사진도 함께 삭제됩니다.)`)) {
+                guestMembers = guestMembers.filter(m => m !== guestName);
+                localStorage.setItem('together_guests', JSON.stringify(guestMembers));
                 
-                alert("오늘의 당일 전적 및 출석 데이터가 깨끗하게 비워졌습니다. (누적기록 안전보존 👍)");
-                window.location.reload(); 
+                presentMembers.delete(guestName);
+                localStorage.setItem('together_present', JSON.stringify([...presentMembers]));
+                
+                delete profilePhotos[guestName];
+                delete stats[guestName];
+                localStorage.setItem('together_photos', JSON.stringify(profilePhotos));
+                localStorage.setItem('together_stats', JSON.stringify(stats));
+                
+                renderMembers();
+                renderScoreboard();
+                alert(`${realName} 게스트가 삭제되었습니다.`);
             }
         }
 
-        // 새 기능: 연말 정산용 누적 데이터 전체 삭제
-        function resetCumulativeStats() {
-            if (confirm("⚠️ [경고] 누적 데이터 전체 초기화\n연말 상 지급을 위해 쌓아온 전체 회원의 누적 승/패/경기수 기록이 전부 0으로 초기화됩니다.\n\n이 작업은 되돌릴 수 없습니다. 정말로 초기화하시겠습니까?")) {
-                cumulativeStats = {};
-                baseMembers.forEach(initStats);
-                guestMembers.forEach(initStats);
-                localStorage.setItem('together_cumulative_stats', JSON.stringify(cumulativeStats));
-                renderCumulativeScoreboard();
-                alert("총 누적 데이터가 완벽히 초기화되었습니다. 새 마음으로 연말 시상 경쟁을 시작하세요! 🎉");
-            }
-        }
-
+        // 스마트 AI 랜덤 대진표 알고리즘 생성기
         function generateAIMatches() {
             const players = [...presentMembers];
             if (players.length < 4) {
-                document.getElementById('courts-container').innerHTML = `
-                    <div class="bg-yellow-50 border border-yellow-200 p-6 rounded-xl text-center text-yellow-700">⚠️ 최소 4명 이상 출석해야 합니다.</div>
-                `;
-                return;
+                return alert("대진을 구성하려면 최소 4명 이상의 회원이 출석 체크되어야 합니다.");
             }
 
+            // 가중치 연산 기반 소팅: 1순위 대기스택 높은 순, 2순위 당일 경기수 적은 순
             players.sort((a, b) => {
-                let scoreA = ((stats[a]?.waitingStreak || 0) * 100) - ((stats[a]?.matchCount || 0) * 10) + (Math.random() * 5);
-                let scoreB = ((stats[b]?.waitingStreak || 0) * 100) - ((stats[b]?.matchCount || 0) * 10) + (Math.random() * 5);
+                const scoreA = (stats[a].waitingStreak * 10) - stats[a].matchCount;
+                const scoreB = (stats[b].waitingStreak * 10) - stats[b].matchCount;
                 return scoreB - scoreA;
             });
 
-            const totalCourts = Math.floor(players.length / 4);
-            const selectedPlayers = players.slice(0, totalCourts * 4);
-            const waitingPlayers = players.slice(totalCourts * 4);
+            const courtCount = Math.floor(players.length / 4);
+            const courtArea = document.getElementById('court-area');
+            courtArea.innerHTML = '';
 
-            for (let i = selectedPlayers.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [selectedPlayers[i], selectedPlayers[j]] = [selectedPlayers[j], selectedPlayers[i]];
-            }
+            let playerIndex = 0;
 
-            const courtsContainer = document.getElementById('courts-container');
-            courtsContainer.innerHTML = '';
+            for (let i = 0; i < courtCount; i++) {
+                const p1 = players[playerIndex++];
+                const p2 = players[playerIndex++];
+                const p3 = players[playerIndex++];
+                const p4 = players[playerIndex++];
 
-            for (let i = 0; i < totalCourts; i++) {
-                const p1 = selectedPlayers[i * 4]; const p2 = selectedPlayers[i * 4 + 1];
-                const p3 = selectedPlayers[i * 4 + 2]; const p4 = selectedPlayers[i * 4 + 3];
-
-                const getPlayerBlock = (name) => {
-                    const photo = profilePhotos[name];
-                    const avatar = photo 
-                        ? `<div class="w-14 h-14 rounded-xl bg-cover bg-center mx-auto border border-gray-200" style="background-image: url('${photo}')"></div>`
-                        : `<div class="w-14 h-14 rounded-xl bg-gray-200 text-gray-400 flex items-center justify-center mx-auto text-xl font-bold">👤</div>`;
-                    return `<div class="py-1 w-1/2 text-center">
-                                ${avatar}
-                                <div class="font-bold text-gray-700 truncate text-xs mt-1">${name.replace('(게스트) ','')}</div>
-                            </div>`;
-                };
-
-                const courtCard = document.createElement('div');
-                courtCard.className = "bg-white p-5 rounded-2xl shadow-md border border-gray-100 text-center";
-                courtCard.innerHTML = `
-                    <div class="text-sm font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full inline-block mb-3">🎾 제 ${i + 1} 코트</div>
-                    <div class="flex items-center justify-center gap-3 my-2">
-                        <div class="bg-blue-50/50 p-3 rounded-xl flex-1 border border-blue-100 shadow-sm">
-                            <div class="flex justify-center gap-2">
-                                ${getPlayerBlock(p1)}
-                                ${getPlayerBlock(p2)}
-                            </div>
-                            <span class="text-[11px] text-blue-600 font-extrabold block border-t border-blue-200/60 mt-1.5 pt-1">A 팀 (BLUE)</span>
+                const courtDiv = document.createElement('div');
+                courtDiv.className = "bg-white p-5 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden";
+                courtDiv.innerHTML = `
+                    <div class="absolute top-0 left-0 bg-blue-500 text-white font-bold text-xs px-3 py-1 rounded-br-xl">코트 ${i + 1}</div>
+                    <div class="grid grid-cols-2 gap-4 my-4 text-center">
+                        <div class="p-3 bg-blue-50/50 rounded-xl border border-blue-100/60">
+                            <div class="text-xs text-blue-500 font-bold mb-1">A 팀</div>
+                            <div class="font-bold text-gray-800 text-sm sm:text-base">${p1.replace('(게스트) ', '')}, ${p2.replace('(게스트) ', '')}</div>
                         </div>
-                        <div class="text-xl font-black text-gray-300 italic px-1 shrink-0">VS</div>
-                        <div class="bg-red-50/50 p-3 rounded-xl flex-1 border border-red-100 shadow-sm">
-                            <div class="flex justify-center gap-2">
-                                ${getPlayerBlock(p3)}
-                                ${getPlayerBlock(p4)}
-                            </div>
-                            <span class="text-[11px] text-red-600 font-extrabold block border-t border-red-200/60 mt-1.5 pt-1">B 팀 (RED)</span>
+                        <div class="p-3 bg-red-50/50 rounded-xl border border-red-100/60">
+                            <div class="text-xs text-red-500 font-bold mb-1">B 팀</div>
+                            <div class="font-bold text-gray-800 text-sm sm:text-base">${p3.replace('(게스트) ', '')}, ${p4.replace('(게스트) ', '')}</div>
                         </div>
                     </div>
-                    <div id="court-action-${i}">
-                        ${isMemberMode ? `<div class="text-xs text-gray-400 bg-gray-50 py-1.5 rounded-xl">경기 중... 🏃‍♂️</div>` : `
-                        <div class="grid grid-cols-2 gap-3 mt-4">
-                            <button onclick="recordResult('${p1}', '${p2}', '${p3}', '${p4}', 'A', ${i})" class="bg-blue-600 text-white font-bold py-2 rounded-xl text-sm shadow-md active:scale-95 transition-all">🏆 A팀 승리</button>
-                            <button onclick="recordResult('${p1}', '${p2}', '${p3}', '${p4}', 'B', ${i})" class="bg-red-500 text-white font-bold py-2 rounded-xl text-sm shadow-md active:scale-95 transition-all">🏆 B팀 승리</button>
-                        </div>`}
+                    <div id="court-action-${i}" class="grid grid-cols-2 gap-2 mt-2">
+                        <button onclick="recordResult('${p1}','${p2}','${p3}','${p4}','A', ${i})" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 rounded-xl text-xs active:scale-95 transition-all">🥇 A팀 승리 기록</button>
+                        <button onclick="recordResult('${p1}','${p2}','${p3}','${p4}','B', ${i})" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-3 rounded-xl text-xs active:scale-95 transition-all">🥇 B팀 승리 기록</button>
                     </div>
                 `;
-                courtsContainer.appendChild(courtCard);
+                courtArea.appendChild(courtDiv);
             }
 
-            baseMembers.concat(guestMembers).forEach(name => {
-                if(stats[name]) {
-                    if(selectedPlayers.includes(name)) stats[name].waitingStreak = 0;
-                    else if(waitingPlayers.includes(name)) stats[name].waitingStreak += 1;
+            // 이번 경기에서 제외된 대기 멤버들의 대기 스택 가중치 증가 연산
+            const regularSet = new Set(players.slice(0, courtCount * 4));
+            players.forEach(name => {
+                if(!regularSet.has(name)) {
+                    stats[name].waitingStreak += 1;
+                } else {
+                    stats[name].waitingStreak = 0;
                 }
             });
             localStorage.setItem('together_stats', JSON.stringify(stats));
-
-            const waitingContainer = document.getElementById('waiting-container');
-            if (waitingPlayers.length > 0) {
-                waitingContainer.classList.remove('hidden');
-                const waitingList = document.getElementById('waiting-list');
-                waitingList.innerHTML = '';
-                waitingPlayers.forEach(name => {
-                    const photo = profilePhotos[name];
-                    const miniImg = photo ? `<span class="inline-block w-4 h-4 rounded bg-cover bg-center" style="background-image:url('${photo}')"></span>` : `<span>👤</span>`;
-                    const span = document.createElement('span');
-                    span.className = "bg-white border border-gray-300 px-2 py-1 rounded-lg text-xs font-medium text-gray-700 shadow-sm flex items-center gap-1";
-                    span.innerHTML = `${miniImg} ${name.replace('(게스트) ','')} (${stats[name]?.waitingStreak || 0}회 대기)`;
-                    waitingList.appendChild(span);
-                });
-            } else {
-                waitingContainer.classList.add('hidden');
-            }
         }
 
-        // 결과 기록 시 오늘 스탯(stats)과 누적 스탯(cumulativeStats)을 함께 올립니다.
+        // 결과 기록 기능 (오늘 스탯 + 연말 누적 기록에 동시 반영)
         function recordResult(p1, p2, p3, p4, winnerTeam, courtIndex) {
             const actionArea = document.getElementById(`court-action-${courtIndex}`);
-            
+
             if(winnerTeam === 'A') {
                 stats[p1].win += 1; stats[p2].win += 1; stats[p3].lose += 1; stats[p4].lose += 1;
                 cumulativeStats[p1].win += 1; cumulativeStats[p2].win += 1; cumulativeStats[p3].lose += 1; cumulativeStats[p4].lose += 1;
@@ -574,6 +467,7 @@
                 stats[p3].win += 1; stats[p4].win += 1; stats[p1].lose += 1; stats[p2].lose += 1;
                 cumulativeStats[p3].win += 1; cumulativeStats[p4].win += 1; cumulativeStats[p1].lose += 1; cumulativeStats[p2].lose += 1;
             }
+            
             [p1, p2, p3, p4].forEach(name => {
                 stats[name].matchCount += 1;
                 cumulativeStats[name].matchCount += 1;
@@ -584,16 +478,14 @@
             renderScoreboard();
 
             actionArea.innerHTML = `
-                <div class="flex flex-col sm:flex-row items-center justify-between gap-2 bg-green-50 border border-green-200 p-2 rounded-xl mt-4">
-                    <div class="text-green-700 font-bold text-sm pl-2">기록 완료 ✅ (${winnerTeam}팀 승리)</div>
-                    <button onclick="cancelResult('${p1}', '${p2}', '${p3}', '${p4}', '${winnerTeam}', ${courtIndex})" class="w-full sm:w-auto bg-gray-500 hover:bg-gray-600 text-white font-bold py-1.5 px-4 rounded-lg text-xs transition-all active:scale-95">
-                        ↩️ 기록 취소
-                    </button>
+                <div class="col-span-2 bg-gray-100 text-gray-700 text-center py-2 rounded-xl text-xs font-bold flex justify-center items-center gap-2">
+                    🎉 ${winnerTeam}팀 승리로 기록 완료!
+                    <button onclick="cancelResult('${p1}','${p2}','${p3}','${p4}','${winnerTeam}', ${courtIndex})" class="text-red-600 underline font-normal ml-2 hover:text-red-700">기록 취소(차감)</button>
                 </div>
             `;
         }
 
-        // 결과 취소 시 오늘 스탯과 누적 스탯에서 모두 차감합니다.
+        // 결과 기록 취소 기능
         function cancelResult(p1, p2, p3, p4, winnerTeam, courtIndex) {
             if (!confirm("⚠️ 정말로 이 코트의 경기 결과를 취소하시겠습니까?\n취소 시 오늘의 전적 및 누적 전적에서 다시 차감됩니다.")) return;
 
@@ -604,11 +496,12 @@
                 stats[p3].win -= 1; stats[p4].win -= 1; stats[p1].lose -= 1; stats[p2].lose -= 1;
                 cumulativeStats[p3].win -= 1; cumulativeStats[p4].win -= 1; cumulativeStats[p1].lose -= 1; cumulativeStats[p2].lose -= 1;
             }
+            
             [p1, p2, p3, p4].forEach(name => {
                 stats[name].matchCount -= 1;
                 cumulativeStats[name].matchCount -= 1;
                 
-                // 음수 방지 안전망
+                // 음수 방지 예외처리 안전망
                 if(stats[name].win < 0) stats[name].win = 0;
                 if(stats[name].lose < 0) stats[name].lose = 0;
                 if(stats[name].matchCount < 0) stats[name].matchCount = 0;
@@ -624,12 +517,56 @@
 
             const actionArea = document.getElementById(`court-action-${courtIndex}`);
             actionArea.innerHTML = `
-                <div class="grid grid-cols-2 gap-3 mt-4">
-                    <button onclick="recordResult('${p1}', '${p2}', '${p3}', '${p4}', 'A', ${courtIndex})" class="bg-blue-600 text-white font-bold py-2 rounded-xl text-sm shadow-md active:scale-95 transition-all">🏆 A팀 승리</button>
-                    <button onclick="recordResult('${p1}', '${p2}', '${p3}', '${p4}', 'B', ${courtIndex})" class="bg-red-500 text-white font-bold py-2 rounded-xl text-sm shadow-md active:scale-95 transition-all">🏆 B팀 승리</button>
-                </div>
+                <button onclick="recordResult('${p1}','${p2}','${p3}','${p4}','A', ${courtIndex})" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 rounded-xl text-xs active:scale-95 transition-all">A팀 승리 기록</button>
+                <button onclick="recordResult('${p1}','${p2}','${p3}','${p4}','B', ${courtIndex})" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-3 rounded-xl text-xs active:scale-95 transition-all">B팀 승리 기록</button>
             `;
-            alert("경기 결과가 정상적으로 취소되었습니다. 다시 입력해 주세요.");
+        }
+
+        // 오늘 데이터 안심 초기화 안내 (누적 데이터 연동 안전 보존 보장)
+        function resetAttendance() {
+            if (confirm("📢 안심 초기화 안내\n오늘 경기한 당일 전적(승패)과 회원들의 출석체크 상태만 초기화합니다.\n(★ 연말 시상용 누적기록과 등록된 사진, 게스트 목록은 그대로 안전하게 보존됩니다.)\n\n정말로 초기화하고 새로 시작할까요?")) {
+                localStorage.removeItem('together_present'); 
+                localStorage.removeItem('together_stats');   
+
+                alert("오늘의 당일 전적 및 출석 데이터가 깨끗하게 비워졌습니다. (누적기록 안전보존 👍)");
+                window.location.reload(); 
+            }
+        }
+
+        // 연말 정산용 전체 누적 통계 초기화 기능
+        function resetCumulativeStats() {
+            if (confirm("⚠️ [경고] 누적 데이터 전체 초기화\n연말 상 지급을 위해 쌓아온 전체 회원의 누적 승/패/경기수 기록이 전부 0으로 초기화됩니다.\n\n이 작업은 되돌릴 수 없습니다. 정말로 초기화하시겠습니까?")) {
+                cumulativeStats = {};
+                baseMembers.forEach(initStats);
+                guestMembers.forEach(initStats);
+                localStorage.setItem('together_cumulative_stats', JSON.stringify(cumulativeStats));
+                renderCumulativeScoreboard();
+                alert("총 누적 데이터가 완벽히 초기화되었습니다. 새 마음으로 연말 시상 경쟁을 시작하세요! 🎉");
+            }
+        }
+
+        // 프로필 사진 업로드 관련 트리거 핸들러
+        function triggerPhotoUpload(name, event) {
+            event.stopPropagation();
+            currentPhotoTarget = name;
+            document.getElementById('global-photo-upload').click();
+        }
+
+        function handleGlobalPhotoUpload(input) {
+            if (!input.files || !input.files[0]) return;
+            
+            const file = input.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const base64Image = e.target.result;
+                profilePhotos[currentPhotoTarget] = base64Image;
+                localStorage.setItem('together_photos', JSON.stringify(profilePhotos));
+                renderMembers();
+                alert(`[${currentPhotoTarget.replace('(게스트) ', '')}] 회원의 사진 변경이 완료되었습니다.`);
+            };
+            
+            reader.readAsDataURL(file);
         }
     </script>
 </body>
